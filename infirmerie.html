@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MediCare — Application Infirmerie</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d9488">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MediCare">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<!-- SEO / description -->
+<meta name="description" content="Application de gestion d'infirmerie — patients, agenda, stocks, messagerie">
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #0d9488;
+    --teal-light: #14b8a6;
+    --teal-dark: #0f766e;
+    --cream: #fafaf7;
+    --slate: #1e293b;
+    --slate-mid: #475569;
+    --slate-light: #94a3b8;
+    --white: #ffffff;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --blue: #3b82f6;
+    --border: #e2e8f0;
+    --shadow: 0 4px 24px rgba(0,0,0,0.07);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--slate); min-height: 100vh; display: flex; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 240px; min-height: 100vh; background: var(--slate);
+    display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+  }
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-logo h1 { font-family: 'DM Serif Display', serif; color: var(--white); font-size: 22px; letter-spacing: -0.5px; }
+  .sidebar-logo span { color: var(--teal-light); }
+  .sidebar-logo p { color: var(--slate-light); font-size: 12px; margin-top: 3px; }
+  .nav-section { padding: 18px 12px 8px; }
+  .nav-label { color: var(--slate-light); font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 0 12px; margin-bottom: 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px;
+    color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 400; cursor: pointer;
+    transition: all 0.18s; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: var(--white); }
+  .nav-item.active { background: var(--teal); color: var(--white); font-weight: 500; }
+  .nav-item .icon { width: 18px; text-align: center; font-size: 16px; }
+  .sidebar-bottom { margin-top: auto; padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .user-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+  .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: white; }
+  .user-info p { font-size: 13px; color: white; font-weight: 500; }
+  .user-info span { font-size: 11px; color: var(--slate-light); }
+
+  /* MAIN */
+  .main { margin-left: 240px; flex: 1; min-height: 100vh; }
+  .topbar {
+    background: white; border-bottom: 1px solid var(--border); padding: 0 32px;
+    height: 64px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--slate); }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .badge-notif {
+    position: relative; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px;
+    background: white; transition: background 0.15s;
+  }
+  .badge-notif:hover { background: var(--cream); }
+  .badge-notif .dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; background: var(--red); border-radius: 50%; border: 2px solid white; }
+  .btn { padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.18s; font-family: 'DM Sans', sans-serif; }
+  .btn-primary { background: var(--teal); color: white; }
+  .btn-primary:hover { background: var(--teal-dark); }
+  .btn-outline { background: white; color: var(--slate); border: 1px solid var(--border); }
+  .btn-outline:hover { background: var(--cream); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .content { padding: 28px 32px; }
+
+  /* PAGE VISIBILITY */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* DASHBOARD */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 28px; }
+  .stat-card {
+    background: white; border-radius: var(--radius); padding: 22px; border: 1px solid var(--border);
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .stat-card.teal::before { background: var(--teal); }
+  .stat-card.amber::before { background: var(--amber); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.blue::before { background: var(--blue); }
+  .stat-label { font-size: 12px; color: var(--slate-light); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 36px; color: var(--slate); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--slate-light); margin-top: 6px; }
+  .stat-icon { position: absolute; top: 18px; right: 18px; font-size: 28px; opacity: 0.15; }
+
+  .dashboard-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; }
+  .card { background: white; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+  .card-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--slate); }
+  .card-body { padding: 16px 22px; }
+
+  /* TABLE */
+  .table { width: 100%; border-collapse: collapse; }
+  .table th { font-size: 11px; font-weight: 600; color: var(--slate-light); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; text-align: left; background: #f8fafc; border-bottom: 1px solid var(--border); }
+  .table td { padding: 12px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+  .table tr:last-child td { border-bottom: none; }
+  .table tr:hover td { background: #f8fafc; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--teal); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; margin-right: 8px; vertical-align: middle; }
+  .tag { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+  .tag-green { background: #dcfce7; color: #166534; }
+  .tag-amber { background: #fef3c7; color: #92400e; }
+  .tag-red { background: #fee2e2; color: #991b1b; }
+  .tag-blue { background: #dbeafe; color: #1e40af; }
+
+  /* AGENDA */
+  .agenda-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+  .mini-cal { background: white; border-radius: var(--radius); border: 1px solid var(--border); padding: 20px; }
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cal-title { font-weight: 600; font-size: 15px; }
+  .cal-nav { background: none; border: 1px solid var(--border); width: 28px; height: 28px; border-radius: 7px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .cal-days-header { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; margin-bottom: 4px; }
+  .cal-day-label { text-align: center; font-size: 10px; font-weight: 600; color: var(--slate-light); padding: 4px 0; }
+  .cal-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+  .cal-day { text-align: center; padding: 6px 2px; font-size: 13px; cursor: pointer; border-radius: 8px; transition: background 0.15s; }
+  .cal-day:hover { background: var(--cream); }
+  .cal-day.today { background: var(--teal); color: white; font-weight: 600; }
+  .cal-day.has-event { position: relative; }
+  .cal-day.has-event::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--amber); }
+  .cal-day.other-month { color: var(--slate-light); }
+  .rdv-list { display: flex; flex-direction: column; gap: 12px; }
+  .rdv-item {
+    display: flex; gap: 14px; align-items: flex-start; background: white;
+    border-radius: var(--radius); border: 1px solid var(--border); padding: 14px 18px;
+  }
+  .rdv-time { min-width: 56px; text-align: center; }
+  .rdv-time .hour { font-size: 15px; font-weight: 600; color: var(--teal); }
+  .rdv-time .min { font-size: 11px; color: var(--slate-light); }
+  .rdv-info { flex: 1; }
+  .rdv-info .name { font-size: 14px; font-weight: 500; }
+  .rdv-info .reason { font-size: 12px; color: var(--slate-light); margin-top: 2px; }
+  .rdv-actions { display: flex; gap: 6px; }
+
+  /* STOCKS */
+  .stock-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stock-card { background: white; border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; }
+  .stock-name { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .stock-qty { font-family: 'DM Serif Display', serif; font-size: 28px; }
+  .stock-unit { font-size: 11px; color: var(--slate-light); }
+  .stock-bar { height: 6px; border-radius: 3px; background: var(--border); margin: 10px 0 6px; overflow: hidden; }
+  .stock-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .stock-bar-fill.ok { background: var(--green); }
+  .stock-bar-fill.low { background: var(--amber); }
+  .stock-bar-fill.critical { background: var(--red); }
+  .stock-meta { font-size: 11px; color: var(--slate-light); }
+
+  /* PATIENTS */
+  .patients-toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+  .search-input { flex: 1; padding: 9px 14px; border: 1px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; background: white; }
+  .search-input:focus { border-color: var(--teal); }
+  .patient-card {
+    background: white; border-radius: var(--radius); border: 1px solid var(--border);
+    padding: 16px 20px; display: flex; align-items: center; gap: 14px; margin-bottom: 10px;
+    cursor: pointer; transition: box-shadow 0.18s;
+  }
+  .patient-card:hover { box-shadow: var(--shadow); }
+  .patient-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--blue)); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: white; flex-shrink: 0; }
+  .patient-main { flex: 1; }
+  .patient-name { font-weight: 600; font-size: 14px; }
+  .patient-detail { font-size: 12px; color: var(--slate-light); margin-top: 2px; }
+  .patient-tags { display: flex; gap: 6px; }
+  .patient-last { font-size: 12px; color: var(--slate-light); text-align: right; }
+
+  /* MESSAGERIE */
+  .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 0; height: calc(100vh - 64px - 56px); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); background: white; }
+  .chat-sidebar { border-right: 1px solid var(--border); overflow-y: auto; }
+  .chat-search { padding: 14px; border-bottom: 1px solid var(--border); }
+  .chat-search input { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .chat-contact { padding: 12px 16px; display: flex; gap: 10px; align-items: center; cursor: pointer; border-bottom: 1px solid #f8fafc; }
+  .chat-contact:hover, .chat-contact.active { background: #f0fdfa; }
+  .chat-contact .c-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--teal); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: white; flex-shrink: 0; }
+  .chat-contact .c-info { flex: 1; min-width: 0; }
+  .chat-contact .c-name { font-size: 13px; font-weight: 500; }
+  .chat-contact .c-last { font-size: 11px; color: var(--slate-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-contact .c-time { font-size: 10px; color: var(--slate-light); flex-shrink: 0; }
+  .chat-contact .c-unread { background: var(--teal); color: white; border-radius: 10px; font-size: 10px; padding: 2px 6px; font-weight: 600; }
+  .chat-main { display: flex; flex-direction: column; }
+  .chat-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .chat-header .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); border: 2px solid white; margin-left: -12px; margin-top: 24px; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #f8fafc; }
+  .msg { max-width: 65%; }
+  .msg.sent { align-self: flex-end; }
+  .msg.recv { align-self: flex-start; }
+  .msg-bubble { padding: 10px 14px; border-radius: 14px; font-size: 13px; line-height: 1.5; }
+  .msg.sent .msg-bubble { background: var(--teal); color: white; border-bottom-right-radius: 4px; }
+  .msg.recv .msg-bubble { background: white; border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg-time { font-size: 10px; color: var(--slate-light); margin-top: 4px; text-align: right; }
+  .msg.recv .msg-time { text-align: left; }
+  .chat-input { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
+  .chat-input input { flex: 1; padding: 10px 14px; border: 1px solid var(--border); border-radius: 22px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .chat-input input:focus { border-color: var(--teal); }
+  .btn-send { width: 40px; height: 40px; border-radius: 50%; background: var(--teal); border: none; color: white; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .btn-send:hover { background: var(--teal-dark); }
+
+  /* RAPPORTS */
+  .rapports-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .chart-placeholder { background: white; border-radius: var(--radius); border: 1px solid var(--border); padding: 22px; }
+  .chart-bar-group { display: flex; align-items: flex-end; gap: 8px; height: 120px; margin-top: 14px; }
+  .chart-bar { flex: 1; border-radius: 6px 6px 0 0; min-width: 28px; transition: opacity 0.2s; cursor: pointer; position: relative; }
+  .chart-bar:hover { opacity: 0.8; }
+  .chart-bar-label { text-align: center; font-size: 10px; color: var(--slate-light); margin-top: 4px; }
+  .chart-bars-wrap { display: flex; flex-direction: column; }
+  .donut-wrap { display: flex; align-items: center; gap: 20px; margin-top: 14px; }
+  .donut { position: relative; }
+  .donut svg { transform: rotate(-90deg); }
+  .donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .donut-center .val { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--slate); }
+  .donut-center .lbl { font-size: 10px; color: var(--slate-light); }
+  .legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 18px; width: 480px; max-width: 95vw; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .modal-header { padding: 22px 26px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h3 { font-family: 'DM Serif Display', serif; font-size: 18px; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--slate-light); line-height: 1; }
+  .modal-body { padding: 22px 26px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--slate-mid); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .form-input { width: 100%; padding: 10px 13px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.15s; }
+  .form-input:focus { border-color: var(--teal); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modal-footer { padding: 14px 26px 20px; display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* NOTIFICATIONS PANEL */
+  .notif-panel {
+    position: fixed; top: 64px; right: 20px; width: 320px;
+    background: white; border-radius: var(--radius); border: 1px solid var(--border);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.12); z-index: 150; display: none;
+  }
+  .notif-panel.open { display: block; }
+  .notif-header { padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .notif-item { padding: 12px 18px; border-bottom: 1px solid #f8fafc; display: flex; gap: 10px; cursor: pointer; }
+  .notif-item:hover { background: #f8fafc; }
+  .notif-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .notif-text { font-size: 12px; line-height: 1.5; }
+  .notif-time { font-size: 10px; color: var(--slate-light); margin-top: 2px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 200px; }
+    .main { margin-left: 200px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .stock-grid { grid-template-columns: repeat(2, 1fr); }
+    .rapports-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Medi<span>Care</span></h1>
+    <p>Application Infirmerie</p>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Principal</div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon">🏠</span> Tableau de bord</div>
+    <div class="nav-item" onclick="showPage('patients')"><span class="icon">👥</span> Patients</div>
+    <div class="nav-item" onclick="showPage('agenda')"><span class="icon">📅</span> Agenda</div>
+    <div class="nav-item" onclick="showPage('messagerie')"><span class="icon">💬</span> Messagerie</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Gestion</div>
+    <div class="nav-item" onclick="showPage('stocks')"><span class="icon">💊</span> Stocks</div>
+    <div class="nav-item" onclick="showPage('rapports')"><span class="icon">📊</span> Rapports</div>
+    <div class="nav-item" onclick="showPage('parametres')"><span class="icon">⚙️</span> Paramètres</div>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="user-card">
+      <div class="user-avatar">IF</div>
+      <div class="user-info">
+        <p>Infirmier(e)</p>
+        <span>En ligne</span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">Tableau de bord</div>
+    <div class="topbar-actions">
+      <div class="badge-notif" onclick="toggleNotif()">🔔<div class="dot"></div></div>
+      <button class="btn btn-primary" onclick="openModal()">+ Nouveau patient</button>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS PANEL -->
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-header"><span>Notifications</span><span style="font-size:11px;color:var(--slate-light);font-weight:400;">4 nouvelles</span></div>
+    <div class="notif-item"><div class="notif-dot" style="background:var(--red)"></div><div><div class="notif-text">⚠️ Stock critique : Paracétamol (5 unités restantes)</div><div class="notif-time">Il y a 10 min</div></div></div>
+    <div class="notif-item"><div class="notif-dot" style="background:var(--teal)"></div><div><div class="notif-text">📅 Rendez-vous dans 30 min — Marie Dupont</div><div class="notif-time">Il y a 15 min</div></div></div>
+    <div class="notif-item"><div class="notif-dot" style="background:var(--amber)"></div><div><div class="notif-text">💬 Nouveau message de Thomas Leroy</div><div class="notif-time">Il y a 25 min</div></div></div>
+    <div class="notif-item"><div class="notif-dot" style="background:var(--green)"></div><div><div class="notif-text">✅ Rapport mensuel généré avec succès</div><div class="notif-time">Il y a 1h</div></div></div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card teal">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Patients aujourd'hui</div>
+          <div class="stat-value">14</div>
+          <div class="stat-sub">↑ 3 de plus qu'hier</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Rendez-vous restants</div>
+          <div class="stat-value">6</div>
+          <div class="stat-sub">Prochain à 14h30</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">💊</div>
+          <div class="stat-label">Stocks critiques</div>
+          <div class="stat-value">2</div>
+          <div class="stat-sub">Réapprovisionnement requis</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">💬</div>
+          <div class="stat-label">Messages non lus</div>
+          <div class="stat-value">5</div>
+          <div class="stat-sub">3 urgents</div>
+        </div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Dernières consultations</span>
+            <button class="btn btn-outline btn-sm" onclick="showPage('patients')">Voir tout</button>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="table">
+              <thead><tr><th>Patient</th><th>Motif</th><th>Heure</th><th>Statut</th></tr></thead>
+              <tbody>
+                <tr><td><span class="avatar">ML</span>Marie Leroy</td><td>Migraine</td><td>09:15</td><td><span class="tag tag-green">Terminé</span></td></tr>
+                <tr><td><span class="avatar" style="background:#3b82f6">JD</span>Jean Dubois</td><td>Blessure genou</td><td>10:00</td><td><span class="tag tag-green">Terminé</span></td></tr>
+                <tr><td><span class="avatar" style="background:#8b5cf6">AS</span>Alice Simon</td><td>Fièvre 38.5°</td><td>11:30</td><td><span class="tag tag-amber">En cours</span></td></tr>
+                <tr><td><span class="avatar" style="background:#f59e0b">PM</span>Paul Martin</td><td>Douleur thoracique</td><td>13:00</td><td><span class="tag tag-red">Urgent</span></td></tr>
+                <tr><td><span class="avatar" style="background:#06b6d4">CB</span>Claire Bernard</td><td>Renouvellement</td><td>14:30</td><td><span class="tag tag-blue">Planifié</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Prochains rendez-vous</span>
+            <button class="btn btn-outline btn-sm" onclick="showPage('agenda')">Agenda</button>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#f0fdfa;border-radius:10px;border-left:3px solid var(--teal)">
+                <div style="font-weight:600;color:var(--teal);font-size:14px;min-width:44px;">14h30</div>
+                <div><div style="font-size:13px;font-weight:500;">Claire Bernard</div><div style="font-size:11px;color:var(--slate-light)">Renouvellement ordonnance</div></div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#fffbeb;border-radius:10px;border-left:3px solid var(--amber)">
+                <div style="font-weight:600;color:var(--amber);font-size:14px;min-width:44px;">15h00</div>
+                <div><div style="font-size:13px;font-weight:500;">Romain Petit</div><div style="font-size:11px;color:var(--slate-light)">Suivi traitement</div></div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#f0f9ff;border-radius:10px;border-left:3px solid var(--blue)">
+                <div style="font-weight:600;color:var(--blue);font-size:14px;min-width:44px;">16h15</div>
+                <div><div style="font-size:13px;font-weight:500;">Nadia Faure</div><div style="font-size:11px;color:var(--slate-light)">Bilan sanguin</div></div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:center;padding:10px;background:#f8fafc;border-radius:10px;border-left:3px solid var(--border)">
+                <div style="font-weight:600;color:var(--slate-light);font-size:14px;min-width:44px;">17h00</div>
+                <div><div style="font-size:13px;font-weight:500;">Lucas Moreau</div><div style="font-size:11px;color:var(--slate-light)">Vaccination</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div class="page" id="page-patients">
+      <div class="patients-toolbar">
+        <input class="search-input" placeholder="🔍  Rechercher un patient..." oninput="filterPatients(this.value)" id="patientSearch">
+        <select class="form-input" style="width:160px">
+          <option>Tous les statuts</option>
+          <option>Actifs</option>
+          <option>Archivés</option>
+        </select>
+        <button class="btn btn-primary" onclick="openModal()">+ Nouveau patient</button>
+      </div>
+      <div id="patientList">
+        <div class="patient-card" data-name="marie leroy">
+          <div class="patient-avatar">ML</div>
+          <div class="patient-main">
+            <div class="patient-name">Marie Leroy</div>
+            <div class="patient-detail">32 ans • Migraine chronique</div>
+          </div>
+          <div class="patient-tags"><span class="tag tag-green">Stable</span></div>
+          <div class="patient-last">Dernière visite<br>Aujourd'hui 09h15</div>
+        </div>
+        <div class="patient-card" data-name="jean dubois">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#3b82f6,#6366f1)">JD</div>
+          <div class="patient-main">
+            <div class="patient-name">Jean Dubois</div>
+            <div class="patient-detail">45 ans • Arthrose genou</div>
+          </div>
+          <div class="patient-tags"><span class="tag tag-amber">Suivi requis</span></div>
+          <div class="patient-last">Dernière visite<br>Aujourd'hui 10h00</div>
+        </div>
+        <div class="patient-card" data-name="alice simon">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">AS</div>
+          <div class="patient-main">
+            <div class="patient-name">Alice Simon</div>
+            <div class="patient-detail">28 ans • Fièvre en cours</div>
+          </div>
+          <div class="patient-tags"><span class="tag tag-amber">En traitement</span></div>
+          <div class="patient-last">Dernière visite<br>Aujourd'hui 11h30</div>
+        </div>
+        <div class="patient-card" data-name="paul martin">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">PM</div>
+          <div class="patient-main">
+            <div class="patient-name">Paul Martin</div>
+            <div class="patient-detail">58 ans • Surveillance cardiaque</div>
+          </div>
+          <div class="patient-tags"><span class="tag tag-red">Urgent</span></div>
+          <div class="patient-last">Dernière visite<br>Aujourd'hui 13h00</div>
+        </div>
+        <div class="patient-card" data-name="claire bernard">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#06b6d4,#0d9488)">CB</div>
+          <div class="patient-main">
+            <div class="patient-name">Claire Bernard</div>
+            <div class="patient-detail">41 ans • Diabète type 2</div>
+          </div>
+          <div class="patient-tags"><span class="tag tag-blue">RDV planifié</span></div>
+          <div class="patient-last">Dernière visite<br>03/03/2026</div>
+        </div>
+        <div class="patient-card" data-name="lucas moreau">
+          <div class="patient-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">LM</div>
+          <div class="patient-main">
+            <div class="patient-name">Lucas Moreau</div>
+            <div class="patient-detail">19 ans • Vaccination</div>
+          </div>
+          <div class="patient-tags"><span class="tag tag-green">Stable</span></div>
+          <div class="patient-last">Dernière visite<br>15/02/2026</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENDA -->
+    <div class="page" id="page-agenda">
+      <div class="agenda-grid">
+        <div>
+          <div class="mini-cal">
+            <div class="cal-header">
+              <span class="cal-title">Mars 2026</span>
+              <div style="display:flex;gap:6px">
+                <button class="cal-nav">‹</button>
+                <button class="cal-nav">›</button>
+              </div>
+            </div>
+            <div class="cal-days-header">
+              <div class="cal-day-label">Lu</div><div class="cal-day-label">Ma</div>
+              <div class="cal-day-label">Me</div><div class="cal-day-label">Je</div>
+              <div class="cal-day-label">Ve</div><div class="cal-day-label">Sa</div>
+              <div class="cal-day-label">Di</div>
+            </div>
+            <div class="cal-days" id="calDays"></div>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="btn btn-primary" style="width:100%" onclick="openRdvModal()">+ Nouveau rendez-vous</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;font-size:15px;margin-bottom:14px;">Mercredi 11 mars 2026</div>
+          <div class="rdv-list">
+            <div class="rdv-item">
+              <div class="rdv-time"><div class="hour">09h</div><div class="min">00</div></div>
+              <div class="rdv-info"><div class="name">Marie Leroy</div><div class="reason">Consultation – Migraine</div></div>
+              <div class="rdv-actions"><span class="tag tag-green">Terminé</span></div>
+            </div>
+            <div class="rdv-item">
+              <div class="rdv-time"><div class="hour">10h</div><div class="min">00</div></div>
+              <div class="rdv-info"><div class="name">Jean Dubois</div><div class="reason">Suivi – Arthrose</div></div>
+              <div class="rdv-actions"><span class="tag tag-green">Terminé</span></div>
+            </div>
+            <div class="rdv-item" style="border-left:3px solid var(--amber)">
+              <div class="rdv-time"><div class="hour">11h</div><div class="min">30</div></div>
+              <div class="rdv-info"><div class="name">Alice Simon</div><div class="reason">Urgence – Fièvre 38.5°</div></div>
+              <div class="rdv-actions"><span class="tag tag-amber">En cours</span></div>
+            </div>
+            <div class="rdv-item" style="border-left:3px solid var(--red)">
+              <div class="rdv-time"><div class="hour">13h</div><div class="min">00</div></div>
+              <div class="rdv-info"><div class="name">Paul Martin</div><div class="reason">Urgence – Douleur thoracique</div></div>
+              <div class="rdv-actions"><span class="tag tag-red">Urgent</span></div>
+            </div>
+            <div class="rdv-item">
+              <div class="rdv-time"><div class="hour">14h</div><div class="min">30</div></div>
+              <div class="rdv-info"><div class="name">Claire Bernard</div><div class="reason">Renouvellement ordonnance</div></div>
+              <div class="rdv-actions"><span class="tag tag-blue">Planifié</span></div>
+            </div>
+            <div class="rdv-item">
+              <div class="rdv-time"><div class="hour">15h</div><div class="min">00</div></div>
+              <div class="rdv-info"><div class="name">Romain Petit</div><div class="reason">Suivi traitement</div></div>
+              <div class="rdv-actions"><span class="tag tag-blue">Planifié</span></div>
+            </div>
+            <div class="rdv-item">
+              <div class="rdv-time"><div class="hour">17h</div><div class="min">00</div></div>
+              <div class="rdv-info"><div class="name">Lucas Moreau</div><div class="reason">Vaccination</div></div>
+              <div class="rdv-actions"><span class="tag tag-blue">Planifié</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MESSAGERIE -->
+    <div class="page" id="page-messagerie">
+      <div class="chat-layout">
+        <div class="chat-sidebar">
+          <div class="chat-search"><input placeholder="🔍 Rechercher..." /></div>
+          <div class="chat-contact active" onclick="selectChat(this,'Marie Leroy','ML')">
+            <div class="c-avatar">ML</div>
+            <div class="c-info"><div class="c-name">Marie Leroy</div><div class="c-last">Merci beaucoup docteur !</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="c-time">09:22</div></div>
+          </div>
+          <div class="chat-contact" onclick="selectChat(this,'Thomas Leroy','TL')">
+            <div class="c-avatar" style="background:#3b82f6">TL</div>
+            <div class="c-info"><div class="c-name">Thomas Leroy</div><div class="c-last">J'ai une question sur mon traitement</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="c-time">10:05</div><div class="c-unread">2</div></div>
+          </div>
+          <div class="chat-contact" onclick="selectChat(this,'Alice Simon','AS')">
+            <div class="c-avatar" style="background:#8b5cf6">AS</div>
+            <div class="c-info"><div class="c-name">Alice Simon</div><div class="c-last">Ma fièvre est montée à 39°</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="c-time">11:45</div><div class="c-unread">1</div></div>
+          </div>
+          <div class="chat-contact" onclick="selectChat(this,'Paul Martin','PM')">
+            <div class="c-avatar" style="background:#ef4444">PM</div>
+            <div class="c-info"><div class="c-name">Paul Martin</div><div class="c-last">Douleur côté gauche</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="c-time">13:02</div></div>
+          </div>
+          <div class="chat-contact" onclick="selectChat(this,'Claire Bernard','CB')">
+            <div class="c-avatar" style="background:#06b6d4">CB</div>
+            <div class="c-info"><div class="c-name">Claire Bernard</div><div class="c-last">À tout à l'heure !</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><div class="c-time">Hier</div></div>
+          </div>
+        </div>
+        <div class="chat-main">
+          <div class="chat-header">
+            <div class="c-avatar">ML</div>
+            <div class="status-dot"></div>
+            <div><div style="font-weight:600;font-size:14px" id="chatName">Marie Leroy</div><div style="font-size:11px;color:var(--green)">En ligne</div></div>
+          </div>
+          <div class="chat-messages" id="chatMessages">
+            <div class="msg recv"><div class="msg-bubble">Bonjour, je voulais vous informer que ma migraine s'est un peu calmée après les médicaments.</div><div class="msg-time">09:10</div></div>
+            <div class="msg sent"><div class="msg-bubble">Bonjour Marie ! C'est une très bonne nouvelle. Continuez le traitement comme prescrit et revenez me voir si ça empire.</div><div class="msg-time">09:15</div></div>
+            <div class="msg recv"><div class="msg-bubble">D'accord, je ferai attention. Est-ce que je peux prendre du Paracétamol en plus ?</div><div class="msg-time">09:18</div></div>
+            <div class="msg sent"><div class="msg-bubble">Oui, vous pouvez prendre 500mg toutes les 6 heures si nécessaire. Pas plus de 3g par jour.</div><div class="msg-time">09:20</div></div>
+            <div class="msg recv"><div class="msg-bubble">Merci beaucoup docteur !</div><div class="msg-time">09:22</div></div>
+          </div>
+          <div class="chat-input">
+            <input placeholder="Écrire un message..." id="msgInput" onkeydown="if(event.key==='Enter')sendMsg()">
+            <button class="btn-send" onclick="sendMsg()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STOCKS -->
+    <div class="page" id="page-stocks">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div></div>
+        <button class="btn btn-primary">+ Ajouter un médicament</button>
+      </div>
+      <div class="stock-grid">
+        <div class="stock-card">
+          <div class="stock-name">💊 Paracétamol 500mg</div>
+          <div><span class="stock-qty" style="color:var(--red)">5</span> <span class="stock-unit">comprimés</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill critical" style="width:5%"></div></div>
+          <div class="stock-meta">⚠️ Stock critique — Réapprovisionner</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">🩹 Bandages stériles</div>
+          <div><span class="stock-qty" style="color:var(--amber)">23</span> <span class="stock-unit">unités</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill low" style="width:23%"></div></div>
+          <div class="stock-meta">⚡ Stock faible</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">💉 Seringues 5ml</div>
+          <div><span class="stock-qty" style="color:var(--green)">150</span> <span class="stock-unit">unités</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill ok" style="width:75%"></div></div>
+          <div class="stock-meta">✅ Stock satisfaisant</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">🧴 Désinfectant 70°</div>
+          <div><span class="stock-qty" style="color:var(--green)">8</span> <span class="stock-unit">flacons</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill ok" style="width:80%"></div></div>
+          <div class="stock-meta">✅ Stock satisfaisant</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">🌡️ Thermomètres</div>
+          <div><span class="stock-qty" style="color:var(--amber)">4</span> <span class="stock-unit">unités</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill low" style="width:30%"></div></div>
+          <div class="stock-meta">⚡ Stock faible</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">💊 Ibuprofène 400mg</div>
+          <div><span class="stock-qty" style="color:var(--green)">90</span> <span class="stock-unit">comprimés</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill ok" style="width:90%"></div></div>
+          <div class="stock-meta">✅ Stock satisfaisant</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">🩺 Gants latex (boite)</div>
+          <div><span class="stock-qty" style="color:var(--green)">12</span> <span class="stock-unit">boites</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill ok" style="width:60%"></div></div>
+          <div class="stock-meta">✅ Stock satisfaisant</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">🔴 Compresses non-tissées</div>
+          <div><span class="stock-qty" style="color:var(--red)">8</span> <span class="stock-unit">paquets</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill critical" style="width:8%"></div></div>
+          <div class="stock-meta">⚠️ Stock critique — Réapprovisionner</div>
+        </div>
+        <div class="stock-card">
+          <div class="stock-name">💊 Aspirine 500mg</div>
+          <div><span class="stock-qty" style="color:var(--green)">60</span> <span class="stock-unit">comprimés</span></div>
+          <div class="stock-bar"><div class="stock-bar-fill ok" style="width:60%"></div></div>
+          <div class="stock-meta">✅ Stock satisfaisant</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RAPPORTS -->
+    <div class="page" id="page-rapports">
+      <div style="display:flex;gap:12px;margin-bottom:24px">
+        <button class="btn btn-primary">📥 Exporter PDF</button>
+        <button class="btn btn-outline">📧 Envoyer par email</button>
+        <select class="form-input" style="width:160px">
+          <option>Mars 2026</option>
+          <option>Février 2026</option>
+          <option>Janvier 2026</option>
+        </select>
+      </div>
+      <div class="rapports-grid">
+        <div class="chart-placeholder">
+          <div class="card-title">Consultations par semaine</div>
+          <div class="chart-bars-wrap">
+            <div class="chart-bar-group">
+              <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="chart-bar" style="height:60%;background:var(--teal);opacity:0.7"></div><div class="chart-bar-label">S48</div></div>
+              <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="chart-bar" style="height:80%;background:var(--teal);opacity:0.8"></div><div class="chart-bar-label">S49</div></div>
+              <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="chart-bar" style="height:50%;background:var(--teal);opacity:0.7"></div><div class="chart-bar-label">S50</div></div>
+              <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="chart-bar" style="height:95%;background:var(--teal)"></div><div class="chart-bar-label">S51</div></div>
+              <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="chart-bar" style="height:70%;background:var(--teal);opacity:0.8"></div><div class="chart-bar-label">S52</div></div>
+              <div style="display:flex;flex-direction:column;align-items:center;flex:1"><div class="chart-bar" style="height:85%;background:var(--teal-light)"></div><div class="chart-bar-label">S1</div></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:16px;margin-top:12px">
+            <div style="text-align:center"><div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--slate)">87</div><div style="font-size:11px;color:var(--slate-light)">Total ce mois</div></div>
+            <div style="text-align:center"><div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--teal)">14.5</div><div style="font-size:11px;color:var(--slate-light)">Moyenne/semaine</div></div>
+            <div style="text-align:center"><div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--green)">+12%</div><div style="font-size:11px;color:var(--slate-light)">vs mois précédent</div></div>
+          </div>
+        </div>
+        <div class="chart-placeholder">
+          <div class="card-title">Motifs de consultation</div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <svg width="100" height="100" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="35" fill="none" stroke="#e2e8f0" stroke-width="14"/>
+                <circle cx="50" cy="50" r="35" fill="none" stroke="var(--teal)" stroke-width="14" stroke-dasharray="66 154" stroke-dashoffset="0"/>
+                <circle cx="50" cy="50" r="35" fill="none" stroke="var(--amber)" stroke-width="14" stroke-dasharray="44 154" stroke-dashoffset="-66"/>
+                <circle cx="50" cy="50" r="35" fill="none" stroke="var(--blue)" stroke-width="14" stroke-dasharray="28 154" stroke-dashoffset="-110"/>
+                <circle cx="50" cy="50" r="35" fill="none" stroke="var(--red)" stroke-width="14" stroke-dasharray="16 154" stroke-dashoffset="-138"/>
+              </svg>
+              <div class="donut-center"><div class="val">87</div><div class="lbl">Total</div></div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div><span>Traumatologie 38%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div><span>Maladies 26%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div><span>Suivi 16%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span>Urgences 10%</span></div>
+              <div class="legend-item"><div class="legend-dot" style="background:#e2e8f0"></div><span>Autres 10%</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><span class="card-title">Synthèse mensuelle — Mars 2026</span></div>
+        <div class="card-body">
+          <table class="table">
+            <thead><tr><th>Indicateur</th><th>Ce mois</th><th>Mois précédent</th><th>Variation</th></tr></thead>
+            <tbody>
+              <tr><td>Total consultations</td><td><strong>87</strong></td><td>77</td><td><span class="tag tag-green">+13%</span></td></tr>
+              <tr><td>Cas urgents</td><td><strong>6</strong></td><td>4</td><td><span class="tag tag-red">+50%</span></td></tr>
+              <tr><td>Rendez-vous honorés</td><td><strong>94%</strong></td><td>91%</td><td><span class="tag tag-green">+3%</span></td></tr>
+              <tr><td>Médicaments dispensés</td><td><strong>143</strong></td><td>128</td><td><span class="tag tag-amber">+12%</span></td></tr>
+              <tr><td>Patients nouveaux</td><td><strong>12</strong></td><td>9</td><td><span class="tag tag-green">+33%</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARAMETRES -->
+    <div class="page" id="page-parametres">
+      <div class="card" style="max-width:600px;margin-bottom:20px">
+        <div class="card-header"><span class="card-title">Profil de l'infirmerie</span></div>
+        <div class="card-body">
+          <div class="form-group"><label class="form-label">Nom de l'infirmerie</label><input class="form-input" value="Infirmerie Centrale" /></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" value="+33 1 23 45 67 89" /></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-input" value="infirmerie@etablissement.fr" /></div>
+          </div>
+          <div class="form-group"><label class="form-label">Adresse</label><input class="form-input" value="12 Rue de la Santé, 75014 Paris" /></div>
+          <div style="margin-top:8px"><button class="btn btn-primary">Enregistrer les modifications</button></div>
+        </div>
+      </div>
+      <div class="card" style="max-width:600px">
+        <div class="card-header"><span class="card-title">Notifications & Alertes</span></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><div style="font-size:14px;font-weight:500">Alerte stock critique</div><div style="font-size:12px;color:var(--slate-light)">Notification quand un stock passe en critique</div></div>
+              <div style="width:44px;height:24px;background:var(--teal);border-radius:12px;position:relative;cursor:pointer"><div style="width:18px;height:18px;background:white;border-radius:50%;position:absolute;top:3px;right:3px"></div></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><div style="font-size:14px;font-weight:500">Rappel rendez-vous</div><div style="font-size:12px;color:var(--slate-light)">Envoyer un SMS au patient 24h avant</div></div>
+              <div style="width:44px;height:24px;background:var(--teal);border-radius:12px;position:relative;cursor:pointer"><div style="width:18px;height:18px;background:white;border-radius:50%;position:absolute;top:3px;right:3px"></div></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><div style="font-size:14px;font-weight:500">Rapport hebdomadaire</div><div style="font-size:12px;color:var(--slate-light)">Recevoir un rapport par email chaque lundi</div></div>
+              <div style="width:44px;height:24px;background:#e2e8f0;border-radius:12px;position:relative;cursor:pointer"><div style="width:18px;height:18px;background:white;border-radius:50%;position:absolute;top:3px;left:3px"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL NOUVEAU PATIENT -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nouveau patient</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prénom</label><input class="form-input" placeholder="Ex : Marie" /></div>
+        <div class="form-group"><label class="form-label">Nom</label><input class="form-input" placeholder="Ex : Dupont" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date de naissance</label><input class="form-input" type="date" /></div>
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" placeholder="+33 6 ..." /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Motif de visite</label><input class="form-input" placeholder="Décrivez le motif..." /></div>
+      <div class="form-group">
+        <label class="form-label">Statut</label>
+        <select class="form-input">
+          <option>Consultation standard</option>
+          <option>Suivi régulier</option>
+          <option>Urgence</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="addPatient()">Créer le patient</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Navigation
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-'+id).classList.add('active');
+    const titles = {dashboard:'Tableau de bord',patients:'Patients',agenda:'Agenda',messagerie:'Messagerie',stocks:'Gestion des stocks',rapports:'Rapports',parametres:'Paramètres'};
+    document.getElementById('page-title').textContent = titles[id] || id;
+    event.currentTarget.classList.add('active');
+    document.getElementById('notifPanel').classList.remove('open');
+  }
+
+  // Modal
+  function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
+  function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+  function openRdvModal() { openModal(); }
+  document.getElementById('modalOverlay').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+
+  // Notifications
+  function toggleNotif() { document.getElementById('notifPanel').classList.toggle('open'); }
+  document.addEventListener('click', function(e) {
+    if(!e.target.closest('.badge-notif') && !e.target.closest('#notifPanel')) {
+      document.getElementById('notifPanel').classList.remove('open');
+    }
+  });
+
+  // Filter patients
+  function filterPatients(val) {
+    document.querySelectorAll('.patient-card').forEach(card => {
+      card.style.display = card.dataset.name.includes(val.toLowerCase()) ? '' : 'none';
+    });
+  }
+
+  // Chat
+  function selectChat(el, name, initials) {
+    document.querySelectorAll('.chat-contact').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('chatName').textContent = name;
+    el.querySelector('.c-unread') && el.querySelector('.c-unread').remove();
+  }
+
+  function sendMsg() {
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const msgs = document.getElementById('chatMessages');
+    const now = new Date();
+    const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    const div = document.createElement('div');
+    div.className = 'msg sent';
+    div.innerHTML = `<div class="msg-bubble">${text}</div><div class="msg-time">${time}</div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    input.value = '';
+    // Auto reply after 1.2s
+    setTimeout(() => {
+      const reply = document.createElement('div');
+      reply.className = 'msg recv';
+      reply.innerHTML = `<div class="msg-bubble">Merci pour votre message, je vous réponds dès que possible.</div><div class="msg-time">${time}</div>`;
+      msgs.appendChild(reply);
+      msgs.scrollTop = msgs.scrollHeight;
+    }, 1200);
+  }
+
+  // Add patient
+  function addPatient() {
+    closeModal();
+    const list = document.getElementById('patientList');
+    const colors = ['#0d9488','#3b82f6','#8b5cf6','#f59e0b','#ef4444','#06b6d4'];
+    const col = colors[Math.floor(Math.random()*colors.length)];
+    const div = document.createElement('div');
+    div.className = 'patient-card';
+    div.innerHTML = `<div class="patient-avatar" style="background:${col}">NP</div><div class="patient-main"><div class="patient-name">Nouveau Patient</div><div class="patient-detail">— • Consultation standard</div></div><div class="patient-tags"><span class="tag tag-blue">Nouveau</span></div><div class="patient-last">Dernière visite<br>Aujourd'hui</div>`;
+    list.prepend(div);
+  }
+
+  // Calendar
+  function buildCal() {
+    const days = document.getElementById('calDays');
+    days.innerHTML = '';
+    const evDays = [3,7,11,14,18,22,25];
+    // March 2026 starts on Sunday = offset 6 for Mon-start
+    for(let i=0;i<6;i++) { const d=document.createElement('div'); d.className='cal-day other-month'; d.textContent=23+i; days.appendChild(d); }
+    for(let i=1;i<=31;i++) {
+      const d=document.createElement('div');
+      d.className='cal-day'+(i===11?' today':'')+(evDays.includes(i)?' has-event':'');
+      d.textContent=i;
+      days.appendChild(d);
+    }
+    // pad end
+    for(let i=1;i<=3;i++) { const d=document.createElement('div'); d.className='cal-day other-month'; d.textContent=i; days.appendChild(d); }
+  }
+  buildCal();
+
+  // ── Service Worker ──────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js')
+        .then(reg => console.log('[SW] Enregistré :', reg.scope))
+        .catch(err => console.warn('[SW] Échec :', err));
+    });
+  }
+
+  // ── Bannière d'installation PWA ─────────────────────────────
+  let deferredPrompt;
+  const installBanner = document.getElementById('installBanner');
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBanner.style.display = 'flex';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installBanner.style.display = 'none';
+    deferredPrompt = null;
+  });
+
+  function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choice => {
+      if (choice.outcome === 'accepted') installBanner.style.display = 'none';
+      deferredPrompt = null;
+    });
+  }
+
+  function dismissBanner() {
+    installBanner.style.display = 'none';
+  }
+</script>
+
+<!-- Bannière installation PWA -->
+<div id="installBanner" style="
+  display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:#1e293b; color:white; border-radius:16px; padding:14px 20px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.25); z-index:9999; align-items:center;
+  gap:14px; max-width:92vw; width:380px; font-family:'DM Sans',sans-serif;">
+  <div style="font-size:26px">📲</div>
+  <div style="flex:1">
+    <div style="font-size:13px;font-weight:600;">Installer MediCare</div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Accédez à l'app depuis votre écran d'accueil</div>
+  </div>
+  <button onclick="installApp()" style="background:#0d9488;border:none;color:white;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;">Installer</button>
+  <button onclick="dismissBanner()" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;padding:0 4px;">✕</button>
+</div>
+
+</body>
+</html>
